@@ -122,9 +122,9 @@ setTimeout(function(){
 </div>
 <style>
 #touchControls{display:none;visibility:hidden;position:fixed;left:10px;bottom:12px;z-index:22;gap:10px;align-items:end;pointer-events:none;touch-action:none}
-#touchControls button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:#19364de8;color:white;border:2px solid #d6e4ee;border-radius:14px;padding:0;width:54px;height:50px;font: bold 17px Tahoma;box-shadow:0 3px 9px #0008}
-.touchPad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,50px);gap:5px}
-.touchPad button[data-touch="a"]{grid-column:1;grid-row:2}.touchPad button[data-touch="w"]{grid-column:2;grid-row:1}.touchPad button[data-touch="d"]{grid-column:3;grid-row:2}.touchPad button[data-touch="s"]{grid-column:2;grid-row:2}
+#touchControls button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:#19364de8;color:white;border:2px solid #d6e4ee;border-radius:14px;padding:0;width:58px;height:54px;font: bold 19px Tahoma;box-shadow:0 3px 9px #0008}
+.touchPad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,54px);gap:4px}
+.touchPad button[data-touch="w"]{grid-column:2;grid-row:1}.touchPad button[data-touch="a"]{grid-column:3;grid-row:2}.touchPad button[data-touch="d"]{grid-column:1;grid-row:2}.touchPad button[data-touch="s"]{grid-column:2;grid-row:3}
 .touchActions{display:flex;flex-direction:column;gap:8px}.touchActions button{width:90px;height:48px;font-size:12px;background:#b17a32eF}
 .dealerCar{background:#243b50;border:1px solid #8ca9bd;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:5px;align-items:center}
 .dealerCar b{font-size:15px}.dealerCar small{color:#f4d47a}.dealerCar button{font:12px Tahoma;padding:8px 10px;width:100%;background:#36b879;color:#082016}
@@ -143,6 +143,16 @@ setTimeout(function(){
  #help{display:none!important} #jumpBtn{display:none!important}
  #dash{right:6px!important;bottom:6px!important;min-width:90px!important;padding:5px!important}
  #speedNum{font-size:22px!important}
+}
+
+@media (max-width:700px) and (orientation:landscape){
+ #touchControls{left:max(10px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));gap:12px;align-items:center}
+ #touchControls button{width:52px;height:48px;font-size:18px}
+ .touchPad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:3px}
+ .touchActions button{width:78px;height:44px;font-size:11px}
+ #hud{bottom:8px;right:8px;max-width:100px}
+ #miniMapWrap{width:105px!important;height:105px!important}
+ #gameClock{top:5px!important}
 }
 </style>
 
@@ -202,13 +212,16 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fcbe2);
 scene.fog=new THREE.Fog(0xa8cfe2,430,900);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const isMobileDevice=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(max-width: 700px)').matches;
+const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,preserveDrawingBuffer:true,powerPreference:'low-power'});
 renderer.setClearColor(0x9fcbe2,1);renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?1:1.35));
+renderer.shadowMap.enabled=!isMobileDevice;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0; renderer.useLegacyLights=false;
 document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const panel=document.getElementById('loadError');if(panel){panel.style.display='flex';document.getElementById('loadErrorText').textContent='مرورگر برای لحظه‌ای موتور گرافیکی را متوقف کرد. صفحه را دوباره بارگذاری کن؛ در گوشی برنامه‌های دیگر را ببند.';}});
+
 const hemiLight=new THREE.HemisphereLight(0xe7f5ff,0x536348,2.35);scene.add(hemiLight);
 const fillLight=new THREE.DirectionalLight(0xc8e1ff,0.72);
 fillLight.position.set(70,32,-65);scene.add(fillLight);
@@ -1013,12 +1026,12 @@ const jumpBtn=document.getElementById('jumpBtn');
 function requestJump(){if(!driving&&player.position.y<=0.025)jumpQueued=true;}
 jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();requestJump();});
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump();}});
-document.getElementById('play').addEventListener('click',()=>{jumpBtn.style.display='block';playerPhone.style.display='block';document.getElementById('dealerBtn').style.visibility='visible';document.getElementById('onlineBtn').style.visibility='hidden';document.getElementById('touchControls').style.visibility='visible';});
+document.getElementById('play').addEventListener('click',()=>{jumpBtn.style.display='block';playerPhone.style.display='block';document.getElementById('dealerBtn').style.visibility='visible';document.getElementById('onlineBtn').style.visibility='hidden';document.getElementById('touchControls').style.visibility='visible';if(isMobileDevice){const root=document.documentElement;if(root.requestFullscreen&&!document.fullscreenElement){root.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)return screen.orientation.lock('landscape');}).catch(()=>{});}else if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}}});
 renderer.domElement.addEventListener('pointerdown',e=>{mouseDown=true;lastX=e.clientX;});
 window.addEventListener('pointerup',()=>mouseDown=false);
 window.addEventListener('pointermove',e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX;}});
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-const clock=new THREE.Clock(); let walkPhase=0;
+const clock=new THREE.Clock(); let walkPhase=0;let lastCrowdUpdate=0;
 const camera2=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
 function movePlayer2(dt,forward,turn){
  if(p2Driving&&p2Car&&!p2Passenger){
@@ -1214,7 +1227,7 @@ function animate(){
  }
  if(Math.floor(clock.elapsedTime*8)!==Math.floor((clock.elapsedTime-dt)*8))updateHUD();
   if(clock.elapsedTime-lastSaveAt>5){saveGame();lastSaveAt=clock.elapsedTime;}
- updateCrowd(clock.elapsedTime);
+ if(!isMobileDevice||clock.elapsedTime-lastCrowdUpdate>.12){updateCrowd(clock.elapsedTime);lastCrowdUpdate=clock.elapsedTime;}
  updateFootball(dt);checkShopProximity();checkJobProgress();updateWeather(dt);
  if(clock.elapsedTime-lastMapUpdate>.25){drawMiniMap();lastMapUpdate=clock.elapsedTime;}
  for(const t of trafficCars){
@@ -1291,9 +1304,10 @@ function animate(){
 }
 animate();
 // Launch directly after the device choice on the website.
-if(new URLSearchParams(location.search).has('device')){setTimeout(()=>document.getElementById('play').click(),900);}
+const requestedDevice=new URLSearchParams(location.search).get('device');if(requestedDevice==='computer'){setTimeout(()=>document.getElementById('play').click(),500);}
 document.getElementById('play').addEventListener('click',()=>{document.getElementById('start').style.display='none';say('به یکی از ماشین‌های پارک‌شده نزدیک شو و E را بزن تا سوار شوی.');});
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();camera2.aspect=(innerWidth/2)/innerHeight;camera2.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function resizeGame(){const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);camera.aspect=w/h;camera.updateProjectionMatrix();camera2.aspect=(w/2)/h;camera2.updateProjectionMatrix();renderer.setSize(w,h,false);}
+window.addEventListener('resize',resizeGame);window.addEventListener('orientationchange',()=>setTimeout(resizeGame,250));if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);
 updateHUD();refreshLifeUI();
 </script>
 </body></html>
