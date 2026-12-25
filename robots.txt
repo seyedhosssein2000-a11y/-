@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://seyedhossein2000-a11y.github.io/my-first-project/sitemap.xml
